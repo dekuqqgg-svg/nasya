@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100910">
+<title>nasya</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#100910}body{touch-action:manipulation}main{position:fixed;inset:0;isolation:isolate;background:radial-gradient(ellipse at 50% 48%,#210d1a 0%,#100910 65%,#0b080f 100%)}#glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,rgba(245,35,86,.72),rgba(180,15,58,.31) 22%,transparent 65%);will-change:opacity}canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#name{position:absolute;left:50%;top:48%;margin:0;color:#fff9fa;font-family:Georgia,'Times New Roman',serif;font-weight:400;line-height:1;letter-spacing:-.035em;white-space:nowrap;pointer-events:none;text-shadow:0 0 7px #fff2f6,0 0 17px #ff527d,0 0 32px #fa2056;transform:translate(-50%,-50%);will-change:transform,opacity} @media(prefers-reduced-motion:reduce){#name{will-change:auto}}
+</style>
+</head>
+<body><main aria-label="A glowing heart made of I love you messages, with the name nasya"><div id="glow"></div><canvas id="heart" aria-hidden="true"></canvas><h1 id="name">nasya</h1></main>
+<script>
+(()=>{'use strict';
+const canvas=document.getElementById('heart'),ctx=canvas.getContext('2d',{alpha:true}),name=document.getElementById('name'),glow=document.getElementById('glow');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let w,h,dpr,unit,start=performance.now(),px=0,py=0,tx=0,ty=0,burstAt=-10000;
+let seed=78314;function rand(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}const range=(a,b)=>a+(b-a)*rand();const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+const outline=[];for(let i=0;i<=600;i++){let t=i/600*Math.PI*2;outline.push([16*Math.pow(Math.sin(t),3)/16*350,-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*19.8-44])}
+function spans(y){const xs=[];for(let i=1;i<outline.length;i++){const a=outline[i-1],b=outline[i];if((a[1]<=y&&b[1]>y)||(b[1]<=y&&a[1]>y))xs.push(a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]));}xs.sort((a,b)=>a-b);return xs;}
+const palette=['#78172d','#b82243','#e93a60','#ff5578','#ff7994','#ffe0e6','#fff9f9'];
+const atlas=new Map();function sprite(size,c){const key=size+':'+c;if(atlas.has(key))return atlas.get(key);const a=document.createElement('canvas');a.width=Math.ceil(size*5.6*2);a.height=Math.ceil(size*2.25*2);const g=a.getContext('2d');g.scale(2,2);g.font=`500 ${size}px Arial, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=palette[c];g.shadowColor=c>=5?'#ff7b9b':'#e12b51';g.shadowBlur=c>=5?5:3;g.fillText('I love you',a.width/4,a.height/4);const value={a,w:a.width/2,h:a.height/2};atlas.set(key,value);return value;}
+const points=[];function add(x,y,size,back){const dist=Math.sqrt((x/355)**2+(y/310)**2);let z=(back?-1:1)*Math.sqrt(Math.max(.02,1-dist*dist))*range(12,66);points.push({x,y,z,size:Math.round(size),a:range(-.16,.16),phase:range(0,Math.PI*2),freq:range(.7,1.6),back,base:back?Math.floor(range(0,3)):Math.floor(range(2,7)),delay:range(0,.65),spin:range(-.55,.55)});}
+// Layered rows of differently sized text, following the heart silhouette.
+for(let layer=0;layer<2;layer++){const back=layer===0;for(let y=-278+(back?7:0);y<=282;y+=back?15:16){const xs=spans(y);for(let k=0;k+1<xs.length;k+=2){let lo=xs[k],hi=xs[k+1],x=lo+range(-8,7);while(x<hi){let size=range(back?9:11,back?19:23);let tw=size*4.25;if(x+tw>hi+12){const remain=hi-x;if(remain<27)break;size=Math.max(7,Math.min(size,remain/4.25));tw=size*4.25;}add(x+tw/2,y+range(-4,4),size,back);x+=tw*range(.76,.98);}}}}
+points.sort((a,b)=>a.z-b.z);
+function resize(){w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);unit=Math.min(w*.88/700,h*.73/570);name.style.fontSize=Math.max(25,70*unit)+'px';}addEventListener('resize',resize,{passive:true});resize();
+addEventListener('pointermove',e=>{tx=(e.clientX/w-.5)*.15;ty=(e.clientY/h-.5)*.10;},{passive:true});addEventListener('pointerleave',()=>{tx=ty=0});addEventListener('pointerdown',()=>{burstAt=performance.now()},{passive:true});
+function draw(now){let t=(now-start)/1000;if(reduced)t=10;const form=smooth((t-1.35)/3.35);const breath=1+Math.sin((t-5)*2.1)*.035+Math.pow(Math.max(0,Math.sin((t-5)*2.1)),7)*.025;const zoom=reduced?1:(.13+.87*form)*(1+(breath-1)*form);const burst=(now-burstAt)/1000;const bump=burst>=0&&burst<1.4?Math.sin(Math.PI*burst/1.4)*.07:0;const scale=unit*(zoom+bump);const cx=w/2,cy=h*.48;px+=(tx-px)*.04;py+=(ty-py)*.04;
+ctx.clearRect(0,0,w,h);glow.style.opacity=(.18+.84*smooth(t/1.1)*(1-.69*form)).toFixed(3);name.style.opacity=smooth((t-.2)/1.05).toFixed(3);name.style.transform=`translate(-50%,-50%) scale(${.86+.14*smooth(t/1.5)+(breath-1)*.48+bump*.5})`;
+if(t>1.35){const sy=Math.sin(px),cyy=Math.cos(px),sx=Math.sin(py),cxx=Math.cos(py);for(const p of points){const f=smooth((t-1.35-p.delay)/2.7);if(f<=0)continue;const turn=(1-f)*p.spin;const cs=Math.cos(turn),sn=Math.sin(turn);let x=(p.x*cs-p.y*sn)*f,y=(p.x*sn+p.y*cs)*f,z=p.z*f;const xx=x*cyy+z*sy,zz=z*cyy-x*sy,yy=y*cxx-zz*sx;const depth=1+zz/1100;const posx=cx+xx*scale*depth,posy=cy+yy*scale*depth;const shimmer=Math.sin(t*p.freq*2+p.phase);let c=p.base;if(!p.back){if(shimmer>.73)c=Math.min(6,c+2);else if(shimmer<-.65)c=Math.max(1,c-1);}const a=sprite(p.size,c);const s=scale*depth;ctx.globalAlpha=f*(p.back?.32:.78+shimmer*.17);ctx.save();ctx.translate(posx,posy);ctx.rotate(p.a+turn+Math.sin(t*.8+p.phase)*.025);ctx.drawImage(a.a,-a.w*s/2,-a.h*s/2,a.w*s,a.h*s);ctx.restore();}}
+ctx.globalAlpha=1;
+if(!reduced&&burst>=0&&burst<1.5&&form>.1){for(let i=0;i<34;i++){const ang=i*2.39996,rad=(.3+burst*.6)*unit*340;const x=cx+Math.cos(ang)*rad,y=cy+Math.sin(ang)*rad*.85;ctx.fillStyle=`rgba(255,123,156,${(1-burst/1.5)*.7})`;ctx.beginPath();ctx.arc(x,y,Math.max(.7,unit*2),0,Math.PI*2);ctx.fill();}}
+if(!reduced)requestAnimationFrame(draw);}
+requestAnimationFrame(draw);if(reduced)addEventListener('resize',()=>draw(performance.now()));
+})();
+</script></body></html>
